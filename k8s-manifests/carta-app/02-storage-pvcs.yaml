@@ -1,0 +1,67 @@
+# CARTA Application Data Storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: carta-data-pvc
+  namespace: carta-app
+  labels:
+    app: carta-controller
+    component: data
+spec:
+  accessModes:
+    - ReadWriteOnce  # Changed to RWO for k3s local-path storage
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+# CARTA Application Logs Storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: carta-logs-pvc
+  namespace: carta-app
+  labels:
+    app: carta-controller
+    component: logs
+spec:
+  accessModes:
+    - ReadWriteOnce  # Changed to RWO for k3s local-path storage
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+# CARTA Backend Sessions Storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: carta-sessions-pvc
+  namespace: carta-app
+  labels:
+    app: carta-backend
+    component: sessions
+spec:
+  accessModes:
+    - ReadWriteOnce  # Changed to RWO for k3s local-path storage
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+# CARTA Backend Cache Storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: carta-cache-pvc
+  namespace: carta-app
+  labels:
+    app: carta-backend
+    component: cache
+spec:
+  accessModes:
+    - ReadWriteOnce  # Changed to RWO for k3s local-path storage
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi 

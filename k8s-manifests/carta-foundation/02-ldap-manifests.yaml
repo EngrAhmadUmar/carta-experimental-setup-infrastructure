@@ -1,0 +1,150 @@
+# OpenLDAP Secret - admin password: adminpass
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ldap-secret
+  namespace: carta
+type: Opaque
+data:
+  # adminpass (base64 encoded)
+  admin-password: YWRtaW5wYXNz
+---
+# OpenLDAP Data Persistent Volume Claim
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ldap-data-pvc
+  namespace: carta
+  labels:
+    app: ldap-server
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+# OpenLDAP Config Persistent Volume Claim
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ldap-config-pvc
+  namespace: carta
+  labels:
+    app: ldap-server
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 100Mi
+---
+# OpenLDAP Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ldap-server
+  namespace: carta
+  labels:
+    app: ldap-server
+    component: authentication
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ldap-server
+  template:
+    metadata:
+      labels:
+        app: ldap-server
+        component: authentication
+    spec:
+      containers:
+      - name: ldap
+        image: osixia/openldap:1.5.0
+        ports:
+        - containerPort: 389
+          name: ldap
+        - containerPort: 636
+          name: ldaps
+        env:
+        - name: LDAP_ORGANISATION
+          value: "CARTA Research"
+        - name: LDAP_DOMAIN
+          value: "carta.local"
+        - name: LDAP_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ldap-secret
+              key: admin-password
+        - name: LDAP_CONFIG_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ldap-secret
+              key: admin-password
+        - name: LDAP_READONLY_USER
+          value: "false"
+        - name: LDAP_RFC2307BIS_SCHEMA
+          value: "false"
+        - name: LDAP_BACKEND
+          value: "mdb"
+        - name: LDAP_TLS
+          value: "false"
+        volumeMounts:
+        - name: ldap-data
+          mountPath: /var/lib/ldap
+        - name: ldap-config
+          mountPath: /etc/ldap/slapd.d
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        readinessProbe:
+          tcpSocket:
+            port: 389
+          initialDelaySeconds: 60
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 5
+        livenessProbe:
+          tcpSocket:
+            port: 389
+          initialDelaySeconds: 120
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 5
+      volumes:
+      - name: ldap-data
+        persistentVolumeClaim:
+          claimName: ldap-data-pvc
+      - name: ldap-config
+        persistentVolumeClaim:
+          claimName: ldap-config-pvc
+---
+# OpenLDAP Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: ldap-service
+  namespace: carta
+  labels:
+    app: ldap-server
+    component: authentication
+spec:
+  type: ClusterIP
+  ports:
+  - port: 389
+    targetPort: 389
+    protocol: TCP
+    name: ldap
+  - port: 636
+    targetPort: 636
+    protocol: TCP
+    name: ldaps
+  selector:
+    app: ldap-server 

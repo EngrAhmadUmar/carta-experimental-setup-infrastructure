@@ -1,0 +1,48 @@
+# CARTA Service Account
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: carta-controller-sa
+  namespace: carta-app
+  labels:
+    app: carta-controller
+---
+# CARTA Cluster Role for Backend Pod Management
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: carta-backend-manager
+  labels:
+    app: carta-controller
+rules:
+- apiGroups: [""]
+  resources: ["pods", "services", "persistentvolumeclaims"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: [""]
+  resources: ["pods/exec", "pods/log"]
+  verbs: ["get", "list", "create"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "statefulsets"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["get", "list", "watch", "create"]
+- apiGroups: [""]
+  resources: ["configmaps", "secrets"]
+  verbs: ["get", "list", "watch"]
+---
+# CARTA Cluster Role Binding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: carta-backend-manager-binding
+  labels:
+    app: carta-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: carta-backend-manager
+subjects:
+- kind: ServiceAccount
+  name: carta-controller-sa
+  namespace: carta-app 

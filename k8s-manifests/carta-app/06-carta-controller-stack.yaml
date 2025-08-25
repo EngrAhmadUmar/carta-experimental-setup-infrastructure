@@ -1,0 +1,177 @@
+# CARTA Controller Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: carta-controller
+  namespace: carta-app
+  labels:
+    app: carta-controller
+    component: controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: carta-controller
+      component: controller
+  template:
+    metadata:
+      labels:
+        app: carta-controller
+        component: controller
+    spec:
+      serviceAccountName: carta-controller-sa
+      initContainers:
+      - name: init-carta
+        image: busybox:1.35
+        command: ['sh', '-c']
+        args:
+        - |
+          mkdir -p /app/data /app/logs /app/sessions /app/cache
+          chown -R 1000:1000 /app/data /app/logs /app/sessions /app/cache
+          echo "CARTA application directories initialized"
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+        volumeMounts:
+        - name: carta-data
+          mountPath: /app/data
+        - name: carta-logs
+          mountPath: /app/logs
+        - name: carta-sessions
+          mountPath: /app/sessions
+        - name: carta-cache
+          mountPath: /app/cache
+      containers:
+      # CARTA Controller Container (Main Application)
+      - name: carta-controller
+        image: mrahmadumar/carta-controller:latest
+        ports:
+        - containerPort: 3003
+          name: http
+        - containerPort: 3001
+          name: websocket
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: CONFIG_PATH
+          value: "/app/config/config.json"
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: carta-secrets
+              key: jwt-secret
+        - name: SESSION_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: carta-secrets
+              key: session-secret
+        - name: MONGODB_URL
+          value: "mongodb://admin:mongopass@carta-mongo-service.carta-app.svc.cluster.local:27017/carta?authSource=admin"
+        - name: LDAP_URL
+          value: "ldap://ldap-service.carta.svc.cluster.local:389"
+        - name: LDAP_BASE_DN
+          value: "dc=carta,dc=local"
+        - name: LDAP_BIND_DN
+          value: "cn=admin,dc=carta,dc=local"
+        - name: LDAP_BIND_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: carta-secrets
+              key: admin-password
+        - name: K8S_BACKEND_IMG
+          value: "mrahmadumar/carta-backend:latest"
+        volumeMounts:
+        - name: carta-config
+          mountPath: /app/config
+          readOnly: true
+        - name: carta-scripts
+          mountPath: /app/scripts
+          readOnly: true
+        - name: carta-data
+          mountPath: /app/data
+        - name: carta-logs
+          mountPath: /app/logs
+        - name: carta-sessions
+          mountPath: /app/sessions
+        - name: carta-cache
+          mountPath: /app/cache
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "100m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 3003
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 3003
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+        # startupProbe temporarily disabled to allow application to start
+        # startupProbe:
+        #   httpGet:
+        #     path: /health
+        #     port: 3000
+        #   initialDelaySeconds: 10
+        #   periodSeconds: 5
+        #   timeoutSeconds: 3
+        #   failureThreshold: 30
+      volumes:
+      - name: carta-config
+        configMap:
+          name: carta-config
+      - name: carta-scripts
+        configMap:
+          name: carta-scripts
+          defaultMode: 0755
+      - name: carta-data
+        persistentVolumeClaim:
+          claimName: carta-data-pvc
+      - name: carta-logs
+        persistentVolumeClaim:
+          claimName: carta-logs-pvc
+      - name: carta-sessions
+        persistentVolumeClaim:
+          claimName: carta-sessions-pvc
+      - name: carta-cache
+        persistentVolumeClaim:
+          claimName: carta-cache-pvc
+---
+# CARTA Controller Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: carta-controller-service
+  namespace: carta-app
+  labels:
+    app: carta-controller
+    component: controller
+spec:
+  type: ClusterIP  # Changed from NodePort to ClusterIP for Ingress
+  ports:
+    - port: 3003
+      targetPort: 3003
+      protocol: TCP
+      name: http
+    - port: 3001
+      targetPort: 3001
+      protocol: TCP
+      name: websocket
+  selector:
+    app: carta-controller
+    component: controller 
