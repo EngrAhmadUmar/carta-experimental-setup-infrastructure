@@ -37,7 +37,7 @@ metadata:
 spec:
   rules:
   - host: carta.local
-     http:
+    http:
       paths:
       - path: /
         pathType: Prefix
@@ -52,7 +52,7 @@ spec:
           service:
             name: carta-controller-service
             port:
-              number: 3001
+              number: 3003
       - path: /api
         pathType: Prefix
         backend:

@@ -10,10 +10,11 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce  # Changed to RWO for k3s local-path storage
-  storageClassName: local-path
+  storageClassName: carta-data-hostpath
+  volumeName: carta-data-pv
   resources:
     requests:
-      storage: 5Gi
+      storage: 30Gi
 ---
 # CARTA Application Logs Storage
 apiVersion: v1

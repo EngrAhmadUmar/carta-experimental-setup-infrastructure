@@ -48,7 +48,7 @@ spec:
       containers:
       # CARTA Controller Container (Main Application)
       - name: carta-controller
-        image: mrahmadumar/carta-controller:latest
+        image: mrahmadumar/carta-controller:working
         ports:
         - containerPort: 3003
           name: http
@@ -60,15 +60,9 @@ spec:
         - name: CONFIG_PATH
           value: "/app/config/config.json"
         - name: JWT_SECRET
-          valueFrom:
-            secretKeyRef:
-              name: carta-secrets
-              key: jwt-secret
+          value: "your-jwt-secret-key"
         - name: SESSION_SECRET
-          valueFrom:
-            secretKeyRef:
-              name: carta-secrets
-              key: session-secret
+          value: "your-session-secret-key"
         - name: MONGODB_URL
           value: "mongodb://admin:mongopass@carta-mongo-service.carta-app.svc.cluster.local:27017/carta?authSource=admin"
         - name: LDAP_URL
@@ -78,19 +72,26 @@ spec:
         - name: LDAP_BIND_DN
           value: "cn=admin,dc=carta,dc=local"
         - name: LDAP_BIND_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: carta-secrets
-              key: admin-password
+          value: "adminpass"
         - name: K8S_BACKEND_IMG
           value: "mrahmadumar/carta-backend:latest"
+        - name: K8S_NAMESPACE
+          value: "carta-app"
+        - name: K8S_DATA_PVC
+          value: "carta-shared-pvc"
+        - name: BACKEND_MODE
+          value: "pod"
+        - name: SERVER_PORT
+          value: "3003"
+        - name: SERVER_INTERFACE
+          value: "0.0.0.0"
+        - name: WEBSOCKET_PORT
+          value: "3001"
+        - name: WEBSOCKET_INTERFACE
+          value: "0.0.0.0"
+        - name: ENABLE_WEBSOCKET
+          value: "true"
         volumeMounts:
-        - name: carta-config
-          mountPath: /app/config
-          readOnly: true
-        - name: carta-scripts
-          mountPath: /app/scripts
-          readOnly: true
         - name: carta-data
           mountPath: /app/data
         - name: carta-logs
@@ -101,11 +102,11 @@ spec:
           mountPath: /app/cache
         resources:
           requests:
-            memory: "512Mi"
+            memory: "1Gi"
             cpu: "100m"
           limits:
-            memory: "1Gi"
-            cpu: "500m"
+            memory: "2Gi"
+            cpu: "200m"
         readinessProbe:
           httpGet:
             path: /
@@ -132,16 +133,9 @@ spec:
         #   timeoutSeconds: 3
         #   failureThreshold: 30
       volumes:
-      - name: carta-config
-        configMap:
-          name: carta-config
-      - name: carta-scripts
-        configMap:
-          name: carta-scripts
-          defaultMode: 0755
       - name: carta-data
         persistentVolumeClaim:
-          claimName: carta-data-pvc
+          claimName: carta-shared-pvc
       - name: carta-logs
         persistentVolumeClaim:
           claimName: carta-logs-pvc
@@ -169,7 +163,7 @@ spec:
       protocol: TCP
       name: http
     - port: 3001
-      targetPort: 3001
+      targetPort: 3003
       protocol: TCP
       name: websocket
   selector:
