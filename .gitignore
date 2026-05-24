@@ -1,6 +1,20 @@
 # Kubernetes configuration files (may contain sensitive data)
 kubeconfig
+kubeconfig-*
 *.kubeconfig
+k8s-manifests/k3s-config.yaml
+
+# SSH keys (never commit private keys)
+ilifu-k8s-key
+id_rsa
+id_ed25519
+
+# Experiment output / reports
+monitoring-report-*.json
+experiment-data/
+
+# Terraform plans
+*.plan
 
 # SSH private keys
 *.pem

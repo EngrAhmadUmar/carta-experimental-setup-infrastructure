@@ -1,0 +1,24 @@
+# Copy to k3s-config.yaml and fill in your cluster credentials.
+# DO NOT commit k3s-config.yaml — it contains certificates and keys.
+#
+#   cp k3s-config.yaml.example k3s-config.yaml
+#
+apiVersion: v1
+clusters:
+- cluster:
+    certificate-authority-data: <BASE64_CA_CERT>
+    server: https://<CLUSTER_FLOATING_IP>:6443
+  name: default
+contexts:
+- context:
+    cluster: default
+    user: default
+  name: default
+current-context: default
+kind: Config
+preferences: {}
+users:
+- name: default
+  user:
+    client-certificate-data: <BASE64_CLIENT_CERT>
+    client-key-data: <BASE64_CLIENT_KEY>

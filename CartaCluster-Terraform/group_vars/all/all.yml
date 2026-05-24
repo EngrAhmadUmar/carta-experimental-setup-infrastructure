@@ -1,0 +1,82 @@
+# Kubespray configuration for single-node cluster
+# Optimized for ilifu OpenStack environment
+
+# Container runtime
+container_manager: containerd
+
+# Kubernetes version
+kube_version: v1.33.3
+
+# Network plugin
+kube_network_plugin: calico
+
+# DNS configuration
+dns_mode: coredns
+dns_domain: cluster.local
+
+# Single node optimizations
+supplementary_addresses_in_ssl_keys: []
+loadbalancer_apiserver:
+  address: 154.114.10.189
+  port: 6443
+
+# etcd configuration for single node
+etcd_deployment_type: host
+etcd_events_cluster_setup: false
+etcd_events_cluster_enabled: false
+
+# Disable some features for single node
+helm_enabled: false
+registry_enabled: false
+metrics_server_enabled: true
+
+# Security settings
+kubernetes_audit: false
+kubernetes_audit_webhook_enabled: false
+
+# OpenStack specific settings
+cloud_provider: openstack
+openstack_cloud_provider_enabled: true
+
+# Disable some components for single node
+kube_proxy_mode: iptables
+kube_proxy_strict_arp: false
+
+# Resource limits for small VM
+kubelet_max_pods: 110
+kubelet_pods_per_core: 10
+
+# Disable swap
+kubelet_configure_cgroup_driver: true
+kubelet_cgroup_driver: systemd
+
+# Network settings
+kube_service_addresses: 10.233.0.0/18
+kube_pods_subnet: 10.233.64.0/18
+kube_network_node_prefix: 24
+
+# Calico settings
+calico_ipv4pool_ipip: "CrossSubnet"
+calico_ipv4pool_vxlan: "Never"
+calico_ipv4pool_cidr: "10.233.64.0/18"
+
+# Disable some features for single node
+kube_controller_manager_extra_args:
+  enable-hostpath-provisioner: "false"
+kube_scheduler_extra_args: {}
+
+# OpenStack cloud provider settings
+openstack_cloud_provider_conf:
+  global:
+    auth-url: "https://openstack:5000"
+    username: "{{ lookup('env', 'OS_USERNAME') }}"
+    password: "{{ lookup('env', 'OS_PASSWORD') }}"
+    tenant-id: "{{ lookup('env', 'OS_PROJECT_ID') }}"
+    region: "{{ lookup('env', 'OS_REGION_NAME') }}"
+  loadbalancer:
+    use-octavia: true
+    floating-network-id: "f99ab9af-902c-494b-abfc-32ccd5716234"
+    subnet-id: "cd5d3c04-a705-491e-a8e2-272956bc1392"
+  blockstorage:
+    ignore-volume-az: true
+    trust-device-path: true 

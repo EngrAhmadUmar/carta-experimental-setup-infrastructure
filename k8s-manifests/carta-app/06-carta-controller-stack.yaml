@@ -1,3 +1,13 @@
+# Backend config consumed by dynamic carta-backend pods
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: carta-config
+  namespace: carta-app
+data:
+  config.json: |
+    {}
+---
 # CARTA Controller Deployment
 apiVersion: apps/v1
 kind: Deployment
@@ -8,7 +18,7 @@ metadata:
     app: carta-controller
     component: controller
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: carta-controller
@@ -48,7 +58,7 @@ spec:
       containers:
       # CARTA Controller Container (Main Application)
       - name: carta-controller
-        image: mrahmadumar/carta-controller:working
+        image: mrahmadumar/carta-controller:websocket-forwarding-fix-v2
         ports:
         - containerPort: 3003
           name: http
@@ -78,7 +88,9 @@ spec:
         - name: K8S_NAMESPACE
           value: "carta-app"
         - name: K8S_DATA_PVC
-          value: "carta-shared-pvc"
+          value: "carta-data-pvc"
+        - name: K8S_IMAGES_PVC
+          value: "carta-data-pvc"
         - name: BACKEND_MODE
           value: "pod"
         - name: SERVER_PORT
@@ -115,14 +127,7 @@ spec:
           periodSeconds: 10
           timeoutSeconds: 5
           failureThreshold: 3
-        livenessProbe:
-          httpGet:
-            path: /
-            port: 3003
-          initialDelaySeconds: 60
-          periodSeconds: 30
-          timeoutSeconds: 5
-          failureThreshold: 3
+        # livenessProbe removed to allow application to start without being killed
         # startupProbe temporarily disabled to allow application to start
         # startupProbe:
         #   httpGet:
@@ -135,7 +140,7 @@ spec:
       volumes:
       - name: carta-data
         persistentVolumeClaim:
-          claimName: carta-shared-pvc
+          claimName: carta-data-pvc
       - name: carta-logs
         persistentVolumeClaim:
           claimName: carta-logs-pvc

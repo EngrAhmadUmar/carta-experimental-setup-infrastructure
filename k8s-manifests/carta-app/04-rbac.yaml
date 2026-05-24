@@ -16,7 +16,7 @@ metadata:
     app: carta-controller
 rules:
 - apiGroups: [""]
-  resources: ["pods", "services", "persistentvolumeclaims"]
+  resources: ["pods", "services", "endpoints", "persistentvolumeclaims"]
   verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
 - apiGroups: [""]
   resources: ["pods/exec", "pods/log"]

@@ -1,0 +1,68 @@
+# CARTA Application Ingress for NGINX (Experiment 2)
+# Note: Add this entry to your local /etc/hosts file for access:
+# 154.114.10.189 carta-nginx.local
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: carta-nginx-ingress
+  namespace: carta-app
+  labels:
+    app: carta-controller
+    component: ingress
+    experiment: "experiment-2"
+    controller: "nginx"
+  annotations:
+    # WebSocket support with long timeouts for sustained connections
+    nginx.ingress.kubernetes.io/websocket-services: carta-controller-service
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "3600"
+    
+    # CORS support
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "Content-Type, Authorization, X-Requested-With"
+    nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
+    
+    # Cookie-based session affinity
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/session-cookie-name: "carta-route"
+    nginx.ingress.kubernetes.io/session-cookie-hash: "sha1"
+    nginx.ingress.kubernetes.io/session-cookie-expires: "172800"
+    nginx.ingress.kubernetes.io/session-cookie-max-age: "172800"
+    nginx.ingress.kubernetes.io/session-cookie-path: "/"
+    nginx.ingress.kubernetes.io/session-cookie-samesite: "Lax"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: carta-nginx.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: carta-controller-service
+            port:
+              number: 3003
+      - path: /ws
+        pathType: Prefix
+        backend:
+          service:
+            name: carta-controller-service
+            port:
+              number: 3003
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: carta-controller-service
+            port:
+              number: 3003
+      - path: /health
+        pathType: Exact
+        backend:
+          service:
+            name: carta-controller-service
+            port:
+              number: 3003

@@ -1,22 +1,21 @@
-# CARTA Application Ingress for Traefik
+# CARTA Application Ingress for Traefik (Experiment 2)
 # Note: Add this entry to your local /etc/hosts file for access:
-# 154.114.10.189 carta.k3s.ilifu.local
+# 154.114.10.189 carta-traefik.local
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: carta-ingress
+  name: carta-traefik-ingress
   namespace: carta-app
   labels:
     app: carta-controller
     component: ingress
+    experiment: "experiment-2"
+    controller: "traefik"
   annotations:
-    # Traefik specific annotations for K3s
-    kubernetes.io/ingress.class: "traefik"
-    
     # WebSocket support
     traefik.ingress.kubernetes.io/router.entrypoints: "web"
     
-    # Sticky sessions for better user experience
+    # Sticky sessions for session affinity (cookie-based)
     traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
     traefik.ingress.kubernetes.io/service.sticky.cookie.name: "carta-session"
     traefik.ingress.kubernetes.io/service.sticky.cookie.secure: "false"
@@ -35,8 +34,9 @@ metadata:
     # WebSocket specific annotations
     traefik.ingress.kubernetes.io/websocket: "true"
 spec:
+  ingressClassName: traefik
   rules:
-  - host: carta.local
+  - host: carta-traefik.local
     http:
       paths:
       - path: /
